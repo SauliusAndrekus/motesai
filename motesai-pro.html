@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MötesAI">
+<meta name="theme-color" content="#EFEAE2">
+<title>MötesAI Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --stone-white: #EFEAE2;
+    --stone-light: #BFB8AE;
+    --stone-mid: #7A7268;
+    --stone-dark: #111010;
+    --orange: #C96B30;
+    --font: 'Inter', Arial, sans-serif;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body {
+    height: 100%; width: 100%;
+    background: var(--stone-white);
+    color: var(--stone-dark);
+    font-family: var(--font);
+    font-size: 14px;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  /* ── LAYOUT ── */
+  #app {
+    display: flex; flex-direction: column;
+    height: 100dvh; width: 100%;
+    max-width: 480px; margin: 0 auto;
+    position: relative; overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 20px 24px 14px;
+    border-bottom: 0.5px solid var(--stone-light);
+    background: var(--stone-white);
+    flex-shrink: 0;
+  }
+  .header-eyebrow {
+    font-size: 9px; font-weight: 500;
+    letter-spacing: 0.10em; text-transform: uppercase;
+    color: var(--orange); margin-bottom: 4px;
+  }
+  .header-title {
+    font-size: 22px; font-weight: 400;
+    letter-spacing: -0.02em; color: var(--stone-dark);
+  }
+  .header-sub {
+    font-size: 11px; color: var(--stone-mid);
+    margin-top: 2px;
+  }
+
+  /* ── NAV TABS ── */
+  nav {
+    display: flex; border-bottom: 0.5px solid var(--stone-light);
+    background: var(--stone-white); flex-shrink: 0;
+  }
+  nav button {
+    flex: 1; padding: 12px 0; font-family: var(--font);
+    font-size: 11px; font-weight: 500; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--stone-mid);
+    background: none; border: none; cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  nav button.active {
+    color: var(--stone-dark);
+    border-bottom-color: var(--orange);
+  }
+
+  /* ── VIEWS ── */
+  .view { display: none; flex: 1; overflow-y: auto; }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* ── RECORD VIEW ── */
+  .record-zone {
+    display: flex; flex-direction: column;
+    align-items: center; padding: 32px 24px 16px;
+    gap: 8px;
+  }
+  .template-label {
+    font-size: 9px; font-weight: 500; letter-spacing: 0.10em;
+    text-transform: uppercase; color: var(--orange); margin-bottom: 4px;
+  }
+  .template-select {
+    width: 100%; padding: 12px 16px;
+    font-family: var(--font); font-size: 13px;
+    color: var(--stone-dark); background: var(--stone-white);
+    border: 0.5px solid var(--stone-dark); border-radius: 0;
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237A7268' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+  }
+  .rec-btn-wrap {
+    margin: 24px 0 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .rec-btn {
+    width: 88px; height: 88px;
+    border: 0.5px solid var(--stone-dark);
+    border-radius: 0; background: var(--stone-white);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    position: relative; transition: background 0.15s;
+  }
+  .rec-btn:active { background: var(--stone-light); }
+  .rec-btn .dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--orange); transition: all 0.3s;
+  }
+  .rec-btn.recording .dot {
+    border-radius: 4px; background: var(--stone-dark);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.88); opacity: 0.7; }
+  }
+  .rec-status {
+    font-size: 11px; color: var(--stone-mid);
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .rec-timer {
+    font-size: 32px; font-weight: 300; letter-spacing: -0.03em;
+    color: var(--stone-dark); min-width: 100px; text-align: center;
+  }
+
+  /* transcript live */
+  .live-transcript {
+    width: 100%; margin: 0 24px;
+    border-top: 0.5px solid var(--stone-light);
+    padding: 16px 24px; flex: 1; overflow-y: auto;
+    min-height: 80px;
+  }
+  .live-transcript-label {
+    font-size: 9px; font-weight: 500; letter-spacing: 0.10em;
+    text-transform: uppercase; color: var(--stone-mid); margin-bottom: 8px;
+  }
+  .live-transcript-text {
+    font-size: 13px; line-height: 1.6; color: var(--stone-dark);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .live-transcript-text .interim {
+    color: var(--stone-mid); font-style: italic;
+  }
+
+  /* ── PROCESS BTN ── */
+  .process-bar {
+    padding: 16px 24px;
+    border-top: 0.5px solid var(--stone-light);
+    flex-shrink: 0;
+  }
+  .btn-primary {
+    width: 100%; padding: 16px;
+    font-family: var(--font); font-size: 12px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--stone-white); background: var(--stone-dark);
+    border: none; border-radius: 0; cursor: pointer;
+    transition: background 0.2s; display: flex;
+    align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary:active { background: var(--stone-mid); }
+  .btn-primary:disabled { background: var(--stone-light); cursor: not-allowed; }
+  .btn-secondary {
+    width: 100%; padding: 14px;
+    font-family: var(--font); font-size: 12px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--stone-dark); background: var(--stone-white);
+    border: 0.5px solid var(--stone-dark); border-radius: 0;
+    cursor: pointer; transition: background 0.15s;
+    margin-top: 8px;
+  }
+  .btn-secondary:active { background: var(--stone-light); }
+
+  /* ── RESULT VIEW ── */
+  .result-view { padding: 0 0 80px; }
+  .result-section { padding: 20px 24px; border-bottom: 0.5px solid var(--stone-light); }
+  .result-section:last-child { border-bottom: none; }
+  .section-label {
+    font-size: 9px; font-weight: 500; letter-spacing: 0.10em;
+    text-transform: uppercase; color: var(--orange); margin-bottom: 10px;
+  }
+  .result-content {
+    font-size: 13px; line-height: 1.7; color: var(--stone-dark);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .result-title {
+    font-size: 18px; font-weight: 400; letter-spacing: -0.02em;
+    color: var(--stone-dark); margin-bottom: 4px;
+  }
+  .result-meta { font-size: 11px; color: var(--stone-mid); }
+
+  /* spinner */
+  .spinner-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 16px; padding: 60px 24px;
+    color: var(--stone-mid); font-size: 12px; letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 1px solid var(--stone-light);
+    border-top-color: var(--stone-dark);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── HISTORY VIEW ── */
+  .history-list { padding: 0 0 80px; }
+  .history-empty {
+    padding: 60px 24px; text-align: center;
+    color: var(--stone-mid); font-size: 13px; line-height: 1.6;
+  }
+  .history-item {
+    padding: 16px 24px; border-bottom: 0.5px solid var(--stone-light);
+    cursor: pointer; transition: background 0.15s; display: flex;
+    align-items: flex-start; gap: 14px;
+  }
+  .history-item:active { background: var(--stone-light); }
+  .history-num {
+    font-size: 11px; font-weight: 500; color: var(--orange);
+    letter-spacing: 0.04em; min-width: 28px; padding-top: 2px;
+  }
+  .history-info { flex: 1; min-width: 0; }
+  .history-name {
+    font-size: 14px; color: var(--stone-dark); margin-bottom: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .history-meta { font-size: 11px; color: var(--stone-mid); }
+  .history-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--stone-light); font-size: 18px; padding: 4px;
+    transition: color 0.15s; flex-shrink: 0;
+  }
+  .history-del:active { color: var(--stone-dark); }
+
+  /* ── SETTINGS VIEW ── */
+  .settings-list { padding: 0 0 80px; }
+  .settings-item {
+    padding: 18px 24px; border-bottom: 0.5px solid var(--stone-light);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .settings-label { font-size: 13px; color: var(--stone-dark); }
+  .settings-sub { font-size: 11px; color: var(--stone-mid); margin-top: 2px; }
+  .settings-input {
+    width: 100%; padding: 10px 14px;
+    font-family: var(--font); font-size: 13px;
+    color: var(--stone-dark); background: var(--stone-white);
+    border: 0.5px solid var(--stone-light); border-radius: 0;
+    margin-top: 8px;
+  }
+  .settings-input:focus { outline: none; border-color: var(--stone-dark); }
+  .settings-block { padding: 18px 24px; border-bottom: 0.5px solid var(--stone-light); }
+  .api-status {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--stone-light); margin-right: 6px; vertical-align: middle;
+  }
+  .api-status.ok { background: #4CAF50; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: calc(70px + var(--safe-bottom));
+    left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--stone-dark); color: var(--stone-white);
+    font-size: 12px; letter-spacing: 0.04em;
+    padding: 10px 20px; opacity: 0;
+    transition: all 0.25s; pointer-events: none; white-space: nowrap;
+    max-width: calc(100vw - 48px);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── BOTTOM BAR (share/copy) ── */
+  .action-bar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px; padding: 12px 16px;
+    padding-bottom: calc(12px + var(--safe-bottom));
+    background: var(--stone-white); border-top: 0.5px solid var(--stone-light);
+    display: flex; gap: 8px;
+  }
+  .action-bar .btn-primary { flex: 1; margin: 0; padding: 14px; }
+  .action-bar .btn-secondary { flex: 1; margin: 0; padding: 14px; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--stone-light); }
+
+  /* no speech support warning */
+  .no-speech { padding: 32px 24px; text-align: center; color: var(--stone-mid); font-size: 13px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-eyebrow">Mockfjärdsskolan F–9</div>
+    <div class="header-title">MötesAI</div>
+    <div class="header-sub" id="headerSub">Välj mall och starta inspelning</div>
+  </header>
+
+  <!-- NAV -->
+  <nav>
+    <button class="active" onclick="showView('record')">Spela in</button>
+    <button onclick="showView('result')">Resultat</button>
+    <button onclick="showView('history')">Historik</button>
+    <button onclick="showView('settings')">Inställningar</button>
+  </nav>
+
+  <!-- VIEW: RECORD -->
+  <div class="view active" id="view-record">
+    <div class="record-zone">
+      <div style="width:100%">
+        <div class="template-label">01 — Mall</div>
+        <select class="template-select" id="templateSelect">
+          <option value="protokoll">📋 Mötesprotokoll</option>
+          <option value="medarbetarsamtal">👤 Medarbetarsamtal</option>
+          <option value="eht">🏥 Elevhälsomöte (EHT)</option>
+          <option value="arbetslagsmote">👥 Arbetslagsmöte</option>
+          <option value="atp">📝 ÅP-möte / Åtgärdsprogram</option>
+          <option value="vardnadshavare">👨‍👩‍👧 Vårdnadshavarsamtal</option>
+          <option value="actions">✅ Action Items & Beslut</option>
+          <option value="fri">🗒️ Fri anteckning</option>
+        </select>
+      </div>
+
+      <div class="rec-btn-wrap">
+        <div id="recTimer" class="rec-timer">0:00</div>
+        <button class="rec-btn" id="recBtn" onclick="toggleRecording()">
+          <div class="dot"></div>
+        </button>
+        <div class="rec-status" id="recStatus">Tryck för att spela in</div>
+      </div>
+    </div>
+
+    <div class="live-transcript" id="liveTranscriptArea" style="display:none">
+      <div class="live-transcript-label">Transkription (live)</div>
+      <div class="live-transcript-text" id="liveText"></div>
+    </div>
+
+    <div class="process-bar" id="processBar" style="display:none">
+      <button class="btn-primary" id="processBtn" onclick="processWithAI()">
+        <span>Generera sammanfattning</span>
+      </button>
+      <button class="btn-secondary" onclick="resetRecording()">Börja om</button>
+    </div>
+  </div>
+
+  <!-- VIEW: RESULT -->
+  <div class="view" id="view-result">
+    <div id="resultContent" class="result-view">
+      <div class="history-empty">Ingen sammanfattning än.<br>Spela in ett möte för att komma igång.</div>
+    </div>
+    <div class="action-bar" id="resultActions" style="display:none">
+      <button class="btn-secondary" onclick="copyResult()">Kopiera</button>
+      <button class="btn-primary" onclick="saveToHistory()">Spara</button>
+    </div>
+  </div>
+
+  <!-- VIEW: HISTORY -->
+  <div class="view" id="view-history">
+    <div class="history-list" id="historyList">
+      <div class="history-empty">Inga sparade möten.<br>Dina sparade möten visas här.</div>
+    </div>
+  </div>
+
+  <!-- VIEW: SETTINGS -->
+  <div class="view" id="view-settings">
+    <div class="settings-list">
+      <div class="settings-block">
+        <div class="settings-label">API-nyckel (Claude)</div>
+        <div class="settings-sub">Krävs för AI-sammanfattning. Hämtas från console.anthropic.com</div>
+        <input class="settings-input" type="password" id="apiKeyInput"
+          placeholder="sk-ant-..." oninput="saveApiKey()" autocomplete="off">
+        <div style="margin-top:8px; font-size:11px; color:var(--stone-mid)">
+          <span class="api-status" id="apiStatus"></span>
+          <span id="apiStatusText">Ingen nyckel sparad</span>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-label">Skola</div>
+          <div class="settings-sub">Mockfjärdsskolan F–9, Gagnefs kommun</div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-label">Rektor</div>
+          <div class="settings-sub">Saulius Andrekus</div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-label">Språk</div>
+          <div class="settings-sub">Svenska (sv-SE)</div>
+        </div>
+      </div>
+      <div class="settings-block">
+        <div class="settings-label" style="margin-bottom:8px">Installera som app</div>
+        <div class="settings-sub" style="line-height:1.6">
+          På iPhone: tryck på <strong>Dela</strong> (□↑) i Safari, välj sedan <strong>"Lägg till på hemskärmen"</strong>. Appen fungerar då som en vanlig app utan webbläsarens gränssnitt.
+        </div>
+      </div>
+      <div class="settings-block">
+        <div class="settings-label" style="margin-bottom:4px">Version</div>
+        <div class="settings-sub">MötesAI Pro 1.0 — Mockfjärdsskolan</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let recognition = null;
+let isRecording = false;
+let timerInterval = null;
+let elapsedSeconds = 0;
+let finalTranscript = '';
+let interimTranscript = '';
+let currentResult = null;
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded', () => {
+  loadApiKey();
+  renderHistory();
+  checkSpeechSupport();
+});
+
+function checkSpeechSupport() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.querySelector('.record-zone').innerHTML = `
+      <div class="no-speech">
+        <div style="font-size:32px; margin-bottom:16px">🎙️</div>
+        <strong>Röstinspelning stöds inte</strong><br>i din nuvarande webbläsare.<br><br>
+        Öppna appen i <strong>Safari</strong> på iPhone för full funktionalitet.
+      </div>`;
+  }
+}
+
+// ── NAVIGATION ──
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  const subs = { record: 'Välj mall och starta inspelning', result: 'Senaste sammanfattning', history: 'Sparade möten', settings: 'Konfiguration' };
+  document.getElementById('headerSub').textContent = subs[name];
+}
+
+// ── RECORDING ──
+function toggleRecording() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return;
+
+  finalTranscript = '';
+  interimTranscript = '';
+
+  recognition = new SpeechRecognition();
+  recognition.lang = 'sv-SE';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    document.getElementById('recBtn').classList.add('recording');
+    document.getElementById('recStatus').textContent = 'Inspelning pågår…';
+    document.getElementById('liveTranscriptArea').style.display = 'block';
+    document.getElementById('processBar').style.display = 'none';
+    startTimer();
+  };
+
+  recognition.onresult = (event) => {
+    interimTranscript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalTranscript += t + ' ';
+      else interimTranscript += t;
+    }
+    updateLiveText();
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === 'no-speech') return;
+    showToast('Mikrofon: ' + e.error);
+    stopRecording();
+  };
+
+  recognition.onend = () => {
+    if (isRecording) recognition.start(); // keep alive
+  };
+
+  recognition.start();
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) { recognition.onend = null; recognition.stop(); recognition = null; }
+  clearInterval(timerInterval);
+  document.getElementById('recBtn').classList.remove('recording');
+  document.getElementById('recStatus').textContent = 'Inspelning avslutad';
+
+  const total = (finalTranscript + interimTranscript).trim();
+  if (total.length > 10) {
+    finalTranscript = total;
+    interimTranscript = '';
+    updateLiveText();
+    document.getElementById('processBar').style.display = 'block';
+  } else {
+    showToast('För lite innehåll, försök igen');
+    resetRecording();
+  }
+}
+
+function updateLiveText() {
+  const el = document.getElementById('liveText');
+  el.innerHTML = finalTranscript + (interimTranscript ? `<span class="interim">${interimTranscript}</span>` : '');
+  el.scrollTop = el.scrollHeight;
+}
+
+function startTimer() {
+  elapsedSeconds = 0;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => { elapsedSeconds++; updateTimerDisplay(); }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(elapsedSeconds / 60);
+  const s = String(elapsedSeconds % 60).padStart(2, '0');
+  document.getElementById('recTimer').textContent = `${m}:${s}`;
+}
+
+function resetRecording() {
+  finalTranscript = '';
+  interimTranscript = '';
+  elapsedSeconds = 0;
+  updateTimerDisplay();
+  document.getElementById('recTimer').textContent = '0:00';
+  document.getElementById('recStatus').textContent = 'Tryck för att spela in';
+  document.getElementById('liveTranscriptArea').style.display = 'none';
+  document.getElementById('processBar').style.display = 'none';
+  document.getElementById('liveText').textContent = '';
+}
+
+// ── AI PROCESSING ──
+async function processWithAI() {
+  const apiKey = localStorage.getItem('motesai_apikey');
+  if (!apiKey) {
+    showToast('Ange API-nyckel i Inställningar');
+    return;
+  }
+  const transcript = finalTranscript.trim();
+  if (!transcript) { showToast('Ingen text att bearbeta'); return; }
+
+  const template = document.getElementById('templateSelect').value;
+  const templateName = document.getElementById('templateSelect').selectedOptions[0].text;
+
+  // show spinner in result view
+  const rc = document.getElementById('resultContent');
+  rc.innerHTML = `<div class="spinner-wrap"><div class="spinner"></div>Analyserar med Claude AI…</div>`;
+  document.getElementById('resultActions').style.display = 'none';
+
+  // switch to result tab
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-result').classList.add('active');
+  document.querySelectorAll('nav button')[1].classList.add('active');
+  document.getElementById('headerSub').textContent = 'Senaste sammanfattning';
+
+  const systemPrompt = buildSystemPrompt(template);
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('sv-SE', { year:'numeric', month:'long', day:'numeric' });
+  const timeStr = now.toLocaleTimeString('sv-SE', { hour:'2-digit', minute:'2-digit' });
+
+  const userPrompt = `Datum: ${dateStr}, kl ${timeStr}
+Skola: Mockfjärdsskolan F–9, Gagnefs kommun
+Rektor: Saulius Andrekus
+Mall: ${templateName}
+
+TRANSKRIPTION:
+${transcript}`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content[0].text;
+    currentResult = { template: templateName, date: dateStr, time: timeStr, content: text, transcript };
+    renderResult(currentResult);
+    document.getElementById('resultActions').style.display = 'flex';
+
+  } catch (err) {
+    rc.innerHTML = `<div class="history-empty">⚠️ Fel: ${err.message}<br><br>Kontrollera API-nyckeln i Inställningar.</div>`;
+    console.error(err);
+  }
+}
+
+function buildSystemPrompt(template) {
+  const base = `Du är ADA, en professionell administrativ assistent för rektor Saulius Andrekus på Mockfjärdsskolan F–9 i Gagnefs kommun. Du strukturerar och sammanfattar mötestranskriptioner på svenska. Skriv alltid på korrekt, professionell svenska. Var koncis men fullständig. Formatera med tydliga rubriker. Undvik onödiga utfyllnadsfraser.`;
+
+  const templates = {
+    protokoll: `${base}
+
+Skapa ett formellt mötesprotokoll med följande struktur:
+## Mötesprotokoll
+**Datum:** [datum]  **Tid:** [tid]  **Plats:** Mockfjärdsskolan
+
+### Närvarande
+[Lista deltagare om nämnda, annars "Se deltagarförteckning"]
+
+### Dagordning
+[Extrahera eller lista diskuterade punkter]
+
+### §1 – [Punkt 1]
+[Vad diskuterades, beslut]
+
+### §2 – [Punkt 2]
+[etc.]
+
+### Beslut
+[Sammanfatta alla beslut i en lista]
+
+### Åtgärder
+| Åtgärd | Ansvarig | Deadline |
+|--------|----------|----------|
+[Fyll i åtgärder]
+
+### Nästa möte
+[Om nämnt, annars utelämna]
+
+_Justeras av: Saulius Andrekus, rektor_`,
+
+    medarbetarsamtal: `${base}
+
+Skapa dokumentation för medarbetarsamtal:
+## Medarbetarsamtal – Dokumentation
+
+**OBS: Konfidentiellt dokument**
+
+### Samtalsöversikt
+Kortfattad beskrivning av samtalets syfte och ton.
+
+### Arbetsuppgifter och uppdrag
+Vad diskuterades om den anställdes roll och ansvar.
+
+### Resultat och prestationer
+Positiva observationer och framgångar.
+
+### Utvecklingsområden
+Områden att arbeta vidare med.
+
+### Mål och uppföljning
+Konkreta mål som satts upp för kommande period.
+
+### Övrigt
+Annat som togs upp.
+
+### Nästa uppföljning
+[Datum om nämnt]
+
+_Antecknat av: Saulius Andrekus, rektor_`,
+
+    eht: `${base}
+
+Skapa dokumentation för elevhälsomöte (EHT):
+## Elevhälsomöte – Mötesanteckningar
+
+**Sekretessbelagt – Förvaras i elevakt**
+
+### Ärende
+[Beskriv ärendet utan att nämna namn om möjligt, eller anonymisera]
+
+### Närvarande funktioner
+[Vilka roller deltog: rektor, specialpedagog, kurator, skolsköterska etc.]
+
+### Bakgrund
+Kort beskrivning av situationen.
+
+### Analys och bedömning
+Teamets gemensamma bedömning.
+
+### Beslutade insatser
+Konkreta åtgärder.
+
+### Ansvarsfördelning
+Vem gör vad.
+
+### Uppföljning
+Hur och när följs ärendet upp.
+
+_Ansvarig: Saulius Andrekus, rektor_`,
+
+    arbetslagsmote: `${base}
+
+Skapa anteckningar från arbetslagsmöte:
+## Arbetslagsmöte – Anteckningar
+
+### Mötets fokus
+Kort sammanfattning av vad som avhandlades.
+
+### Informationspunkter
+Vad informerades om.
+
+### Diskussioner
+Vad diskuterades och vilka perspektiv lyftes.
+
+### Gemensamma beslut
+Vad kom arbetslagen överens om.
+
+### To-do innan nästa möte
+Lista med ansvariga.
+
+### Nästa möte
+[Datum/tid om nämnt]`,
+
+    atp: `${base}
+
+Skapa dokumentation för ÅP-möte:
+## Åtgärdsprogram – Mötesdokumentation
+
+**Konfidentiellt – Förvaras i elevakt**
+
+### Elevens situation (anonymiserad)
+Kort bakgrund.
+
+### Nuläge
+Hur ser situationen ut idag.
+
+### Styrkor och framgångsfaktorer
+Vad fungerar.
+
+### Hinder och utmaningar
+Vad hindrar måluppfyllelse.
+
+### Beslutade åtgärder
+Konkreta insatser i skolan.
+
+### Mål
+Mätbara mål på kort och lång sikt.
+
+### Ansvarsfördelning
+| Åtgärd | Ansvarig |
+|--------|----------|
+
+### Uppföljning
+Datum och form för uppföljning.
+
+### Vårdnadshavare informerade
+[Ja/Nej, om nämnt]`,
+
+    vardnadshavare: `${base}
+
+Skapa dokumentation från vårdnadshavarsamtal:
+## Vårdnadshavarsamtal – Anteckningar
+
+**Konfidentiellt**
+
+### Deltagare
+[Roller, inga namn i dokumentet om möjligt]
+
+### Syfte med samtalet
+Varför hölls mötet.
+
+### Skolan informerade om
+Vad skolan berättade.
+
+### Vårdnadshavares synpunkter
+Vad framkom från hemmet.
+
+### Gemensam plan
+Vad man kom överens om.
+
+### Uppföljning
+Hur och när.
+
+_Fört av: Saulius Andrekus, rektor_`,
+
+    actions: `${base}
+
+Extrahera och strukturera beslut och action items:
+## Beslut & Action Items
+
+### 🟠 Beslut
+Lista alla beslut som fattades.
+
+### ✅ Action Items
+| # | Åtgärd | Ansvarig | Deadline |
+|---|--------|----------|----------|
+[Numrerade action items]
+
+### 📌 Att följa upp
+Saker som nämndes men inte beslutades om ännu.
+
+### 📅 Tidpunkter och datum
+Lista alla datum och deadlines som nämndes.`,
+
+    fri: `${base}
+
+Sammanfatta anteckningarna på ett tydligt och strukturerat sätt. Använd lämpliga rubriker baserat på innehållet. Lyft fram det viktigaste. Avsluta med eventuella nästa steg.`
+  };
+
+  return templates[template] || templates.fri;
+}
+
+function renderResult(r) {
+  const rc = document.getElementById('resultContent');
+  const md = simpleMarkdown(r.content);
+  rc.innerHTML = `
+    <div class="result-section">
+      <div class="section-label">01 — ${r.template}</div>
+      <div class="result-title">${r.date}</div>
+      <div class="result-meta">Genererad kl ${r.time} · Mockfjärdsskolan</div>
+    </div>
+    <div class="result-section">
+      <div class="result-content">${md}</div>
+    </div>
+    <div class="result-section">
+      <div class="section-label">Transkription</div>
+      <div class="result-content" style="color:var(--stone-mid); font-size:12px">${escapeHtml(r.transcript)}</div>
+    </div>
+  `;
+}
+
+function simpleMarkdown(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^## (.+)$/gm, '<h2 style="font-size:16px;font-weight:500;letter-spacing:-0.02em;margin:20px 0 8px;color:var(--stone-dark)">$1</h2>')
+    .replace(/^### (.+)$/gm, '<h3 style="font-size:13px;font-weight:500;margin:14px 0 6px;color:var(--stone-dark)">$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^---$/gm, '<hr style="border:none;border-top:0.5px solid var(--stone-light);margin:12px 0">')
+    .replace(/^\| (.+) \|$/gm, (m) => {
+      const cells = m.split('|').filter(c => c.trim());
+      return '<tr>' + cells.map(c => `<td style="padding:5px 10px 5px 0;font-size:12px;border-bottom:0.5px solid var(--stone-light)">${c.trim()}</td>`).join('') + '</tr>';
+    })
+    .replace(/(<tr>.*<\/tr>\n?)+/gs, m => `<table style="width:100%;border-collapse:collapse;margin:8px 0">${m}</table>`)
+    .replace(/^[-•] (.+)$/gm, '<li style="margin:4px 0 4px 16px;font-size:13px">$1</li>')
+    .replace(/(<li[^>]*>.*<\/li>\n?)+/gs, m => `<ul style="list-style:disc;margin:6px 0">${m}</ul>`)
+    .replace(/^(\d+)\. (.+)$/gm, '<li style="margin:4px 0 4px 16px;font-size:13px">$2</li>')
+    .replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── COPY & SAVE ──
+function copyResult() {
+  if (!currentResult) return;
+  const text = currentResult.content + '\n\n---\nTranskription:\n' + currentResult.transcript;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('Kopierat till urklipp'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('Kopierat till urklipp');
+  }
+}
+
+function saveToHistory() {
+  if (!currentResult) return;
+  const history = JSON.parse(localStorage.getItem('motesai_history') || '[]');
+  const item = { ...currentResult, id: Date.now() };
+  history.unshift(item);
+  if (history.length > 50) history.pop();
+  localStorage.setItem('motesai_history', JSON.stringify(history));
+  showToast('Sparat i historik');
+  document.getElementById('resultActions').style.display = 'none';
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const history = JSON.parse(localStorage.getItem('motesai_history') || '[]');
+  const el = document.getElementById('historyList');
+  if (!history.length) {
+    el.innerHTML = '<div class="history-empty">Inga sparade möten.<br>Dina sparade möten visas här.</div>';
+    return;
+  }
+  el.innerHTML = history.map((item, i) => `
+    <div class="history-item" onclick="openHistoryItem(${item.id})">
+      <div class="history-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="history-info">
+        <div class="history-name">${item.template}</div>
+        <div class="history-meta">${item.date} kl ${item.time}</div>
+      </div>
+      <button class="history-del" onclick="deleteHistoryItem(event, ${item.id})">×</button>
+    </div>
+  `).join('');
+}
+
+function openHistoryItem(id) {
+  const history = JSON.parse(localStorage.getItem('motesai_history') || '[]');
+  const item = history.find(h => h.id === id);
+  if (!item) return;
+  currentResult = item;
+  renderResult(item);
+  document.getElementById('resultActions').style.display = 'flex';
+
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-result').classList.add('active');
+  document.querySelectorAll('nav button')[1].classList.add('active');
+  document.getElementById('headerSub').textContent = 'Senaste sammanfattning';
+}
+
+function deleteHistoryItem(e, id) {
+  e.stopPropagation();
+  let history = JSON.parse(localStorage.getItem('motesai_history') || '[]');
+  history = history.filter(h => h.id !== id);
+  localStorage.setItem('motesai_history', JSON.stringify(history));
+  renderHistory();
+  showToast('Borttaget');
+}
+
+// ── SETTINGS ──
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('motesai_apikey', key);
+  updateApiStatus(key);
+}
+
+function loadApiKey() {
+  const key = localStorage.getItem('motesai_apikey') || '';
+  document.getElementById('apiKeyInput').value = key;
+  updateApiStatus(key);
+}
+
+function updateApiStatus(key) {
+  const dot = document.getElementById('apiStatus');
+  const txt = document.getElementById('apiStatusText');
+  if (key && key.startsWith('sk-ant-')) {
+    dot.className = 'api-status ok';
+    txt.textContent = 'API-nyckel sparad';
+  } else if (key) {
+    dot.className = 'api-status';
+    txt.textContent = 'Ogiltigt format (ska börja med sk-ant-)';
+  } else {
+    dot.className = 'api-status';
+    txt.textContent = 'Ingen nyckel sparad';
+  }
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// refresh history when switching to it
+document.querySelectorAll('nav button')[2].addEventListener('click', renderHistory);
+</script>
+</body>
+</html>
